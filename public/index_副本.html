@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Expression Music Player</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header>
+        <h1>Link expressions to music</h1>
+        <p>Upload an image, let Cloud Vision analyze the face emotion, and automatically play the matching local track.</p>
+      </header>
+
+        <section class="instructions">
+          <h2>ご利用方法</h2>
+          <ol>
+            <li>写真をクリックするかドラッグ＆ドロップしてアップロードします。</li>
+            <li>Cloud Vision API は顔の表情（joy、sorrow、anger、surprise、neutral）を解析し、風景や場面のキーワードは扱いません。</li>
+            <li>検出された表情に合わせてローカルの音楽を再生します。自動再生されない場合はプレーヤーの再生ボタンを押してください。</li>
+          </ol>
+        </section>
+
+      <section class="upload-panel">
+        <form id="upload-form">
+          <label class="drop-area" for="photo-input">
+            <span>Click or drop a photo here to upload</span>
+            <input type="file" id="photo-input" name="photo" accept="image/*" required />
+          </label>
+          <button type="submit">Analyze expression and play</button>
+        </form>
+        <p id="status">Waiting for you to upload a photo…</p>
+      </section>
+
+      <section class="results" aria-live="polite">
+        <div class="expression-card">
+          <h2>Expression</h2>
+          <p id="expression-name">Waiting for the result…</p>
+          <p id="expression-likelihood"></p>
+          <p id="faces-count"></p>
+        </div>
+        <div>
+          <h2>Recommended track</h2>
+          <div id="track-details">Upload a photo to get started</div>
+          <audio id="track-player" controls></audio>
+        </div>
+      </section>
+    </main>
+    <script src="/main.js"></script>
+  </body>
+</html>

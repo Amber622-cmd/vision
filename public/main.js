@@ -34,16 +34,22 @@ function bindDropHandlers() {
   dropArea.addEventListener('drop', (event) => {
     const droppedFiles = event.dataTransfer.files;
     if (droppedFiles.length) {
+      const file = droppedFiles[0];
       const dataTransfer = new DataTransfer();
-      dataTransfer.items.add(droppedFiles[0]);
+      dataTransfer.items.add(file);
       photoInput.files = dataTransfer.files;
-      statusText.textContent = '画像が選択されました。ボタンを押して解析を開始してください。';
+      statusText.textContent = `Selected: ${file.name}`;
     }
   });
 
-  dropArea.addEventListener('click', () => {
-    photoInput.click();
+  photoInput.addEventListener('change', () => {
+    const file = photoInput.files[0];
+    if (file) {
+      statusText.textContent = `Selected: ${file.name}`;
+    }
   });
+
+
 }
 
 bindDropHandlers();
@@ -54,6 +60,16 @@ form.addEventListener('submit', async (event) => {
   if (!file) {
     statusText.textContent = 'Please select a photo before submitting.';
     return;
+  }
+
+  // Unlock audio context immediately
+  try {
+    const originalSrc = trackPlayer.src;
+    trackPlayer.src = '';
+    await trackPlayer.play().catch(() => { });
+    if (originalSrc) trackPlayer.src = originalSrc;
+  } catch (e) {
+    // Ignore initial play error
   }
 
   statusText.textContent = 'Analyzing the image, please wait…';
@@ -84,11 +100,18 @@ form.addEventListener('submit', async (event) => {
     if (usingDefaultMusic) {
       statusText.textContent = 'No prominent expression detected; playing the default track.';
     }
+
+    console.log('Playing track:', track.url);
     trackPlayer.src = track.url;
     trackPlayer.load();
-    await trackPlayer.play().catch(() => {
-      statusText.textContent += ' (tap Play to resume)';
-    });
+
+    const playPromise = trackPlayer.play();
+    if (playPromise !== undefined) {
+      await playPromise.catch((error) => {
+        console.error('Autoplay failed:', error);
+        statusText.textContent += ' (Autoplay blocked: tap Play to resume)';
+      });
+    }
   } catch (error) {
     console.error(error);
     statusText.textContent = 'Analysis failed, please try again later.';

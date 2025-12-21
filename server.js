@@ -2,7 +2,7 @@ const express = require('express');
 const path = require('path');
 const multer = require('multer');
 const cors = require('cors');
-const {ImageAnnotatorClient} = require('@google-cloud/vision');
+const { ImageAnnotatorClient } = require('@google-cloud/vision');
 
 const app = express();
 const upload = multer({
@@ -16,6 +16,16 @@ if (!process.env.GOOGLE_APPLICATION_CREDENTIALS) {
 const client = new ImageAnnotatorClient();
 
 console.log('Initializing Google Cloud Vision client...');
+const httpProxy = process.env.HTTP_PROXY || process.env.http_proxy;
+const httpsProxy = process.env.HTTPS_PROXY || process.env.https_proxy;
+
+if (httpProxy || httpsProxy) {
+  console.log('Proxy configuration detected:');
+  if (httpProxy) console.log('HTTP_PROXY:', httpProxy);
+  if (httpsProxy) console.log('HTTPS_PROXY:', httpsProxy);
+} else {
+  console.log('No proxy configuration detected. Connection attempts will be direct.');
+}
 
 const emotionTrackMap = {
   joy: {
@@ -63,10 +73,7 @@ const EMOTION_FIELDS = {
   joy: 'joyLikelihood',
   sorrow: 'sorrowLikelihood',
   anger: 'angerLikelihood',
-  surprise: 'surpriseLikelihood',
-  headwear: 'headwearLikelihood',
-  underExposed: 'underExposedLikelihood',
-  blurred: 'blurredLikelihood'
+  surprise: 'surpriseLikelihood'
 };
 
 function detectDominantEmotion(faces = []) {
@@ -105,7 +112,18 @@ app.post('/analyze', upload.single('photo'), async (req, res) => {
       maxResults: 5
     });
 
+    if (faceResult.error) {
+      console.error('Vision API returned an error:', faceResult.error);
+    }
+
     const faces = faceResult?.faceAnnotations || [];
+    console.log('Raw Code Face Annotations Length:', faces.length);
+    if (faces.length > 0) {
+      console.log('First face data sample:', JSON.stringify(faces[0], null, 2));
+    } else {
+      console.log('Full FaceResult Object:', JSON.stringify(faceResult, null, 2));
+    }
+
     const emotionResult = detectDominantEmotion(faces);
     const track = findBestTrack(emotionResult);
     const expressionName = emotionResult?.emotion || 'neutral';
